@@ -1,0 +1,34 @@
+[package]
+name = "libafl_symx"
+version.workspace = true
+authors = ["LibAFL SymX Integration"]
+description = "SymX / SymFit QEMU concolic execution backend for LibAFL hybrid fuzzing of closed-source binaries"
+documentation = "https://github.com/AFLplusplus/LibAFL/"
+repository = "https://github.com/AFLplusplus/LibAFL/"
+readme = "./README.md"
+license.workspace = true
+keywords = ["fuzzing", "concolic", "symbolic", "symcc", "qemu"]
+edition = "2024"
+categories = [
+  "development-tools::testing",
+  "emulators",
+]
+
+[package.metadata.docs.rs]
+all-features = true
+
+[features]
+default = ["std"]
+## Enable std-only functionality (process spawning, filesystem)
+std = []
+## Optional coverage-map observation (reads SYMCC_AFL_COVERAGE_MAP)
+coverage = []
+
+[dependencies]
+libafl = { workspace = true, default-features = true }
+libafl_bolts = { workspace = true, default-features = true }
+
+log = { workspace = true }
+
+[lints]
+workspace = true

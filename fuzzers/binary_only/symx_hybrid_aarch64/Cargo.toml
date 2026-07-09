@@ -1,0 +1,36 @@
+[package]
+name = "symx_hybrid_aarch64"
+version = "0.16.0"
+authors = ["LibAFL SymX Hybrid Fuzzer (aarch64)"]
+edition = "2021"
+
+[features]
+default = ["std", "aarch64"]
+std = []
+
+# This fuzzer is built ONLY for aarch64 (libafl_qemu's arch features are mutually exclusive).
+aarch64 = ["libafl_qemu/aarch64"]
+
+[profile.release]
+lto = true
+codegen-units = 1
+opt-level = 3
+debug = true
+
+[dependencies]
+clap = { version = "4.5.18", features = ["derive"] }
+env_logger = { version = "0.11.5" }
+libafl = { path = "../../../crates/libafl", features = ["tui_monitor"] }
+libafl_bolts = { path = "../../../crates/libafl_bolts" }
+libafl_qemu = { path = "../../../crates/libafl_qemu", features = [
+  "usermode",
+  "asan_rust",
+], default-features = false }
+libafl_symx = { path = "../../../crates/libafl_symx" }
+libafl_targets = { path = "../../../crates/libafl_targets" }
+log = { version = "0.4.22", features = ["release_max_level_info"] }
+mimalloc = { version = "0.1.39" }
+
+[lints.rust]
+unused_imports = "allow"
+dead_code = "allow"

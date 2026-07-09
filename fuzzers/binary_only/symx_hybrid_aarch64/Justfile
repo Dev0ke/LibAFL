@@ -1,0 +1,36 @@
+# Justfile for the symx_hybrid_aarch64 fuzzer.
+
+ROOT_DIR := justfile_directory()
+SYM_BUILD := env_var_or_default("SYM_BUILD", "/root/project/symx/build")
+
+# Build the fuzzer (needs the aarch64 cross-compiler for the QEMU guest ASAN step).
+build:
+    CROSS_CC=aarch64-linux-gnu-gcc cargo build
+
+# Build the fuzzer in release mode.
+build-release:
+    CROSS_CC=aarch64-linux-gnu-gcc cargo build --release
+
+# Build the aarch64 test target.
+build-target:
+    cd {{ ROOT_DIR }}/test && ./build.sh
+
+# Run a short smoke test (aarch64, 30 iters).
+smoke: build-target build
+    rm -rf {{ ROOT_DIR }}/out
+    CROSS_CC=aarch64-linux-gnu-gcc cargo run -- \
+        --target {{ ROOT_DIR }}/test/test_aarch64 \
+        --symx-build {{ SYM_BUILD }} \
+        --seeds {{ ROOT_DIR }}/seeds --output {{ ROOT_DIR }}/out \
+        --timeout-ms 1000 --symx-timeout-ms 8000 --symx-every 1 \
+        --symx-max-new 16 --iters 30 --cores 1 --port 13400
+
+# Show results.
+results:
+    @echo "queue:   $$(find {{ ROOT_DIR }}/out/queue -type f ! -name '.*' 2>/dev/null | wc -l)"
+    @echo "crashes: $$(find {{ ROOT_DIR }}/out/crashes -type f ! -name '.*' 2>/dev/null | wc -l)"
+
+# Clean.
+clean:
+    cargo clean
+    rm -rf {{ ROOT_DIR }}/out

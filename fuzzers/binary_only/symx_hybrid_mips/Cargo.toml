@@ -1,0 +1,37 @@
+[package]
+name = "symx_hybrid_mips"
+version = "0.16.0"
+authors = ["LibAFL SymX Hybrid Fuzzer (mips)"]
+edition = "2021"
+
+[features]
+default = ["std", "mips"]
+std = []
+
+# This fuzzer is built for mips BIG-ENDIAN (matching symx's symqemu-mips, which is QEMU's
+# mips-linux-user = BE target). libafl_qemu's `mips` feature alone is LE (mipsel); add `be`.
+# Use the gcc-mips-linux-gnu cross-toolchain for targets (NOT mipsel).
+mips = ["libafl_qemu/mips", "libafl_qemu/be"]
+
+[profile.release]
+lto = true
+codegen-units = 1
+opt-level = 3
+debug = true
+
+[dependencies]
+clap = { version = "4.5.18", features = ["derive"] }
+env_logger = { version = "0.11.5" }
+libafl = { path = "../../../crates/libafl", features = ["tui_monitor"] }
+libafl_bolts = { path = "../../../crates/libafl_bolts" }
+libafl_qemu = { path = "../../../crates/libafl_qemu", features = [
+  "usermode",
+], default-features = false }
+libafl_symx = { path = "../../../crates/libafl_symx" }
+libafl_targets = { path = "../../../crates/libafl_targets" }
+log = { version = "0.4.22", features = ["release_max_level_info"] }
+mimalloc = { version = "0.1.39" }
+
+[lints.rust]
+unused_imports = "allow"
+dead_code = "allow"
