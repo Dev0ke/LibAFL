@@ -1,0 +1,54 @@
+# Justfile for the symx_hybrid fuzzer.
+
+ROOT_DIR := justfile_directory()
+LIBAFL_ROOT := ROOT_DIR + "/../.."
+SYM_BUILD := env_var_or_default("SYM_BUILD", "/root/project/symx/build")
+ARCH := env_var_or_default("ARCH", "x86_64")
+
+# Build the fuzzer (ARCH env selects the architecture feature).
+build:
+    cargo build --features {{ ARCH }}
+
+# Build the fuzzer in release mode.
+build-release:
+    cargo build --release --features {{ ARCH }}
+
+# Build the x86_64 test target.
+build-target:
+    cd {{ ROOT_DIR }}/test && ./build_x86_64.sh
+
+# Build the aarch64 test target (requires aarch64-linux-gnu-gcc).
+build-target-aarch64:
+    cd {{ ROOT_DIR }}/test && ./build_aarch64.sh
+
+# Run a short smoke test (x86_64, 50 iters).
+smoke: build-target build
+    rm -rf {{ ROOT_DIR }}/out
+    cargo run --features {{ ARCH }} -- \
+        --target {{ ROOT_DIR }}/test/test \
+        --symx-build {{ SYM_BUILD }} --arch {{ ARCH }} \
+        --seeds {{ ROOT_DIR }}/seeds --output {{ ROOT_DIR }}/out \
+        --timeout-ms 500 --symx-timeout-ms 5000 \
+        --symx-every 1 --symx-max-new 16 \
+        --iters 50 --cores 1 --port 13390
+
+# Run a longer benchmark (x86_64, 200 iters).
+bench: build-target build-release
+    rm -rf {{ ROOT_DIR }}/out
+    cargo run --release --features {{ ARCH }} -- \
+        --target {{ ROOT_DIR }}/test/test \
+        --symx-build {{ SYM_BUILD }} --arch {{ ARCH }} \
+        --seeds {{ ROOT_DIR }}/seeds --output {{ ROOT_DIR }}/out \
+        --timeout-ms 500 --symx-timeout-ms 5000 \
+        --symx-every 1 --symx-max-new 16 \
+        --iters 200 --cores 1 --port 13391
+
+# Show results (corpus + crash counts).
+results:
+    @echo "queue:   $$(find {{ ROOT_DIR }}/out/queue -type f ! -name '.*' 2>/dev/null | wc -l)"
+    @echo "crashes: $$(find {{ ROOT_DIR }}/out/crashes -type f ! -name '.*' 2>/dev/null | wc -l)"
+
+# Clean build artifacts and outputs.
+clean:
+    cargo clean
+    rm -rf {{ ROOT_DIR }}/out
