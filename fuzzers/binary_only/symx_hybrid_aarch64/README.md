@@ -16,20 +16,19 @@ via `#[path]`-inclusion.
 - SymFit's aarch64 symqemu may want a CPU model (e.g. `-cpu max,sve-max-vq=1`); pass it via
   `SymxConfig.extra_qemu_args` with `forward_qemu_args=true` (requires a newer `fgtest` that
   forwards extra args; the local argc==4 `fgtest` drops them with a warning).
-- This fuzzer does NOT enable the C ASAN guest (which needs a cross-compiled rust guest); it
-  uses `asan_rust` + `usermode` only.
+- This fuzzer enables only `usermode` (no ASAN guest), so it needs **no** aarch64 rust target
+  and **no** `CROSS_CC` to build.
 
 ## Prerequisites
 
-1. **Cross-toolchain**: `apt-get install -y gcc-aarch64-linux-gnu`
-2. **Rust aarch64 target**: `rustup target add aarch64-unknown-linux-gnu`
+1. **Rust**: 1.92+.
+2. **Cross-toolchain** (only to build the test target): `apt-get install -y gcc-aarch64-linux-gnu`
 3. **SymFit aarch64 build**:
    ```bash
    cd <symx_repo>
    CFLAGS="-I/opt/llvm12/include" CXXFLAGS="-I/opt/llvm12/include" \
    SYMFIT_TARGET_LIST=aarch64-linux-user ./build.sh symfit-symsan
    ```
-4. **Rust**: 1.92+.
 
 ## Build & Run
 
@@ -37,11 +36,11 @@ via `#[path]`-inclusion.
 # 1. Build the aarch64 test target.
 cd test && ./build.sh && cd ..
 
-# 2. Build the fuzzer.
-CROSS_CC=aarch64-linux-gnu-gcc cargo build
+# 2. Build the fuzzer (no CROSS_CC / no aarch64 rust target needed).
+cargo build
 
 # 3. Run hybrid fuzzing.
-CROSS_CC=aarch64-linux-gnu-gcc cargo run -- \
+cargo run -- \
   --target ./test/test_aarch64 \
   --symx-build /root/project/symx/build \
   --seeds ./seeds --output ./out \

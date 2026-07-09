@@ -24,7 +24,6 @@ libafl = { path = "../../../crates/libafl", features = ["tui_monitor"] }
 libafl_bolts = { path = "../../../crates/libafl_bolts" }
 libafl_qemu = { path = "../../../crates/libafl_qemu", features = [
   "usermode",
-  "asan_rust",
 ], default-features = false }
 libafl_symx = { path = "../../../crates/libafl_symx" }
 libafl_targets = { path = "../../../crates/libafl_targets" }

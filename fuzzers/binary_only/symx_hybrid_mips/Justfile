@@ -3,22 +3,22 @@
 ROOT_DIR := justfile_directory()
 SYM_BUILD := env_var_or_default("SYM_BUILD", "/root/project/symx/build")
 
-# Build the fuzzer (needs the mips BE cross-compiler for the QEMU guest step).
+# Build the fuzzer (no CROSS_CC / no mips rust target needed; ASAN guest disabled).
 build:
-    CROSS_CC=mips-linux-gnu-gcc cargo build
+    cargo build
 
 # Build the fuzzer in release mode.
 build-release:
-    CROSS_CC=mips-linux-gnu-gcc cargo build --release
+    cargo build --release
 
-# Build the big-endian mips test target.
+# Build the big-endian mips test target (needs mips-linux-gnu-gcc).
 build-target:
     cd {{ ROOT_DIR }}/test && ./build.sh
 
 # Run a short smoke test (mips, 30 iters).
 smoke: build-target build
     rm -rf {{ ROOT_DIR }}/out
-    CROSS_CC=mips-linux-gnu-gcc cargo run -- \
+    cargo run -- \
         --target {{ ROOT_DIR }}/test/test_mips \
         --symx-build {{ SYM_BUILD }} \
         --seeds {{ ROOT_DIR }}/seeds --output {{ ROOT_DIR }}/out \

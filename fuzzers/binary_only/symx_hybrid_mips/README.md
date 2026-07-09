@@ -21,15 +21,16 @@ via `#[path]`-inclusion.
 
 ## Prerequisites
 
-1. **Cross-toolchain**: `apt-get install -y gcc-mips-linux-gnu`
-2. **SymFit mips build**:
+1. **Rust**: 1.92+.
+2. **Cross-toolchain** (only to build the test target): `apt-get install -y gcc-mips-linux-gnu`
+   (big-endian; NOT `gcc-mipsel-linux-gnu`).
+3. **SymFit mips build**:
    ```bash
    cd <symx_repo>
    CFLAGS="-I/opt/llvm12/include" CXXFLAGS="-I/opt/llvm12/include" \
    SYMFIT_TARGET_LIST=mips-linux-user ./build.sh symfit-symsan
    ```
    (the LLVM include path is needed for `external/symsan/runtime/dfsan_interface.h`.)
-3. **Rust**: 1.92+.
 
 ## Build & Run
 
@@ -37,11 +38,11 @@ via `#[path]`-inclusion.
 # 1. Build the BE mips test target.
 cd test && ./build.sh && cd ..
 
-# 2. Build the fuzzer (needs the mips BE cross-compiler for the QEMU guest ASAN step).
-CROSS_CC=mips-linux-gnu-gcc cargo build
+# 2. Build the fuzzer (no CROSS_CC / no mips rust target needed; ASAN guest disabled).
+cargo build
 
 # 3. Run.
-CROSS_CC=mips-linux-gnu-gcc cargo run -- \
+cargo run -- \
   --target ./test/test_mips \
   --symx-build /root/project/symx/build \
   --seeds ./seeds --output ./out \

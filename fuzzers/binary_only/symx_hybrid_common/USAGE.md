@@ -99,22 +99,16 @@ gcc --version && cmake --version && ninja --version
 ```bash
 curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
 source "$HOME/.cargo/env"
+rustup default 1.92.0
 ```
 
-安装所需 rust target（交叉编译 libafl_qemu 的 ASAN guest 需要）：
-```bash
-rustup toolchain install 1.92.0
-rustup default 1.92.0
-rustup target add x86_64-unknown-linux-gnu        # x86_64 fuzzer
-rustup target add aarch64-unknown-linux-gnu       # aarch64 fuzzer
-# mips 的 rust-std 官方未提供 1.92 预编译；mips fuzzer 禁用了 rust ASAN guest，
-# 因此不需要 mips rust target（见 3.3 节说明）。
-```
+> 三个 fuzzer 均禁用了 libafl_qemu 的 ASAN guest（只启用 `usermode`），因此**不需要**
+> 任何交叉 rust target（`aarch64-unknown-linux-gnu` / mips 均无需安装），也**不需要**
+> `CROSS_CC` 环境变量。交叉工具链仅用于编译测试目标二进制（见 2.3）。
 
 验证：
 ```bash
 rustc --version    # 应显示 1.92.0
-rustup target list --installed
 ```
 
 ### 2.3 交叉编译工具链
@@ -260,15 +254,15 @@ cd test && ./build.sh && cd ..
 # 产出 test/test_aarch64（静态 aarch64 ELF，用 aarch64-linux-gnu-gcc）
 ```
 
-**第 2 步：构建 aarch64 fuzzer**（需要 aarch64 rust target + 交叉编译器）
+**第 2 步：构建 aarch64 fuzzer**（无需 CROSS_CC、无需 aarch64 rust target）
 ```bash
 cd /root/project/LibAFL/fuzzers/binary_only/symx_hybrid_aarch64
-CROSS_CC=aarch64-linux-gnu-gcc cargo build
+cargo build
 ```
 
 **第 3 步：运行**
 ```bash
-CROSS_CC=aarch64-linux-gnu-gcc cargo run -- \
+cargo run -- \
   --target ./test/test_aarch64 \
   --symx-build /root/project/symx/build \
   --seeds ./seeds \
@@ -283,8 +277,8 @@ CROSS_CC=aarch64-linux-gnu-gcc cargo run -- \
 
 **预期结果**：同样找到 `01 03 03 07` 魔数崩溃（concolic 在 arm64 上求解成功）。
 
-> **注意**：aarch64 fuzzer 的 `Cargo.toml` 用 `default-features = false` + `usermode, asan_rust`，
-> 不启用 C ASAN guest（避免交叉编译 rust guest 的复杂依赖）。
+> **注意**：aarch64 fuzzer 的 `Cargo.toml` 用 `default-features = false` + 仅 `usermode`，
+> 不启用 ASAN guest（避免交叉编译 rust/C guest 的复杂依赖），故构建极简。
 
 ### 3.3 mips（大端）
 
@@ -301,15 +295,15 @@ cd test && ./build.sh && cd ..
 file test/test_mips   # 应显示 "MSB executable, MIPS"
 ```
 
-**第 2 步：构建 mips fuzzer**
+**第 2 步：构建 mips fuzzer**（无需 CROSS_CC、无需 mips rust target）
 ```bash
 cd /root/project/LibAFL/fuzzers/binary_only/symx_hybrid_mips
-CROSS_CC=mips-linux-gnu-gcc cargo build
+cargo build
 ```
 
 **第 3 步：运行**
 ```bash
-CROSS_CC=mips-linux-gnu-gcc cargo run -- \
+cargo run -- \
   --target ./test/test_mips \
   --symx-build /root/project/symx/build \
   --seeds ./seeds \
@@ -434,7 +428,7 @@ mips-linux-gnu-gcc -O0 -g -static -no-pie -o test_mips test.c
 | `rustc 1.91.0 is not supported ... ptcov requires rustc 1.92.0` | 升级：`rustup default 1.92.0` |
 | `unwinding panics are not supported without std`（libafl_asan_libc） | 该 crate 需 nightly + `-Zbuild-std`；用 `--exclude libafl_asan_libc` 跳过（fuzzer 不依赖它） |
 | `can't find crate for core` / `target may not be installed` | 缺 rust target：`rustup target add aarch64-unknown-linux-gnu`（mips 见 3.3，禁 ASAN guest） |
-| `CROSS_CC is not set, default to cc` 警告 + ASAN guest 编译失败 | 设 `CROSS_CC=<交叉编译器>` 再 cargo build |
+| `CROSS_CC is not set, default to cc` 警告 | 仅警告（本 fuzzer 禁用 ASAN guest，不影响构建）。若仍报 ASAN guest 编译失败，确认 `Cargo.toml` 里 `libafl_qemu` 未启用 `asan_rust`/`asan_guest` |
 | `fatal error: llvm/IR/Instruction.def: No such file or directory`（symx 构建 aarch64/mips） | 按 2.5 节传 `CFLAGS=-I<llvm>/include` |
 | `Invalid ELF image for this architecture`（symx 跑 mips） | symqemu-mips 是大端；目标用 `mips-linux-gnu-gcc`（BE），不是 mipsel |
 
